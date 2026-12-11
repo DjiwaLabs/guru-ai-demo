@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miss Ana – Guru Bahasa Inggris</title>
+<style>
+:root{--bg:#d9f3f0;--ink:#12343b;--card:#ffffff;--accent:#ff6b5e;--blue:#3a5bff;--ok:#16794a;--warn:#a85a00}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:ui-rounded,"Trebuchet MS","Segoe UI",system-ui,sans-serif;display:flex;justify-content:center}
+.app{width:100%;max-width:560px;padding:14px;display:flex;flex-direction:column;gap:12px}
+h1{margin:4px 0 0;font-size:1.25rem;text-align:center}
+.sub{margin:0;text-align:center;font-size:.9rem;opacity:.8}
+.stage{background:var(--card);border-radius:24px;padding:10px 10px 14px;text-align:center;border:3px solid var(--ink)}
+.stage svg{width:100%;max-width:250px;height:auto;display:block;margin:0 auto}
+.status{display:inline-block;margin-top:4px;padding:4px 14px;border-radius:999px;background:var(--bg);font-size:.9rem;font-weight:600}
+.status.talk{background:var(--accent);color:#fff}
+.status.mic{background:var(--blue);color:#fff}
+.bubble{background:var(--card);border-radius:18px;padding:12px 14px;border:2px solid var(--ink)}
+.bubble .en{font-size:1.25rem;font-weight:700;margin:0 0 2px}
+.bubble .id{margin:0;font-size:.95rem;opacity:.85}
+.tip{margin:8px 0 0;font-size:.9rem;font-weight:600}
+.you{background:#fff7e0}
+.fb{min-height:1.4em;margin:0;font-weight:700}
+.fb.ok{color:var(--ok)}.fb.try{color:var(--warn)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;border:2px solid var(--ink);border-radius:14px;padding:12px 16px;background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.main{background:var(--accent);color:#fff;flex:1}
+button.mic{background:var(--blue);color:#fff;flex:1}
+button:disabled{opacity:.45;cursor:not-allowed}
+.type{display:flex;gap:8px}
+.type input{flex:1;font:inherit;padding:11px 12px;border:2px solid var(--ink);border-radius:14px;min-width:0}
+.prog{text-align:center;font-size:.85rem;font-weight:600}
+.note{font-size:.8rem;opacity:.75;text-align:center;margin:0}
+#mouthOpen{display:none}
+.talking #mouthOpen{display:block}
+.talking #mouthClosed{display:none}
+.talking svg{animation:bob .7s ease-in-out infinite}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.stage.listening{animation:ring 1.4s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(58,91,255,.55)}100%{box-shadow:0 0 0 18px rgba(58,91,255,0)}}
+@media (prefers-reduced-motion:reduce){.talking svg,.eyes,.stage.listening{animation:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>Belajar Bahasa Inggris bareng Miss Ana</h1>
+  <p class="sub">Dengarkan Miss Ana, lalu jawab dengan suaramu.</p>
+
+  <section class="stage" id="stage">
+    <svg viewBox="0 0 200 230" role="img" aria-label="Miss Ana, guru kartun">
+      <rect x="52" y="160" width="96" height="70" rx="34" fill="#3a5bff"/>
+      <path d="M88 160 L100 182 L112 160 Z" fill="#fff"/>
+      <rect x="90" y="138" width="20" height="26" rx="6" fill="#f0c19a"/>
+      <ellipse cx="100" cy="88" rx="60" ry="64" fill="#2b1b3d"/>
+      <ellipse cx="100" cy="96" rx="46" ry="52" fill="#f7d6b5"/>
+      <path d="M52 86 Q100 16 148 86 Q122 56 100 60 Q76 56 52 86Z" fill="#2b1b3d"/>
+      <circle cx="70" cy="110" r="7" fill="#ff9aa2" opacity=".55"/>
+      <circle cx="130" cy="110" r="7" fill="#ff9aa2" opacity=".55"/>
+      <g stroke="#2b1b3d" stroke-width="3" fill="none" stroke-linecap="round">
+        <path d="M70 78 Q82 72 94 78"/><path d="M106 78 Q118 72 130 78"/>
+      </g>
+      <g class="eyes"><ellipse cx="82" cy="94" rx="6" ry="8" fill="#1b1b24"/><ellipse cx="118" cy="94" rx="6" ry="8" fill="#1b1b24"/>
+        <circle cx="84" cy="91" r="2" fill="#fff"/><circle cx="120" cy="91" r="2" fill="#fff"/></g>
+      <g stroke="#ff6b5e" stroke-width="3" fill="none"><circle cx="82" cy="94" r="15"/><circle cx="118" cy="94" r="15"/><path d="M97 94 L103 94"/></g>
+      <path id="mouthClosed" d="M86 120 Q100 132 114 120" stroke="#b03a48" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <g id="mouthOpen"><ellipse id="mo" cx="100" cy="123" rx="11" ry="6" fill="#8e2a3a"/><ellipse id="mt" cx="100" cy="128" rx="6" ry="2.5" fill="#ff8f9b"/></g>
+    </svg>
+    <span class="status" id="status">Siap mulai</span>
+  </section>
+
+  <section class="bubble" id="tbox" hidden>
+    <p class="en" id="en"></p>
+    <p class="id" id="idn"></p>
+    <p class="tip" id="tip"></p>
+  </section>
+
+  <section class="bubble you" id="ybox" hidden>
+    <p class="id">Jawabanmu:</p>
+    <p class="en" id="said"></p>
+    <p class="fb" id="fb" aria-live="polite"></p>
+  </section>
+
+  <div class="prog" id="prog"></div>
+
+  <div class="row" id="startRow"><button class="main" id="start">Mulai pelajaran</button></div>
+
+  <div id="controls" hidden>
+    <div class="row">
+      <button class="mic" id="mic">🎤 Bicara</button>
+      <button id="again">🔁 Ulangi</button>
+    </div>
+  </div>
+
+  <p class="note" id="note">Demo prototipe: jawaban dicek dengan aturan sederhana, belum memakai AI sungguhan. Paling lancar di Chrome.</p>
+</main>
+
+<script>
+const lessons=[
+ {say:"Hello! How are you today?",id:"Halo! Apa kabar hari ini?",tip:"Contoh jawaban: I am fine.",model:"I am fine.",
+  ok:/\b(i am|i'm|im)\s+(fine|good|great|happy|okay|ok|tired|sad|sleepy|hungry|sick)\b/i,hint:"Awali dengan “I am” atau “I’m”, lalu perasaanmu."},
+ {say:"What is your name?",id:"Siapa namamu?",tip:"Contoh jawaban: My name is Budi.",model:"My name is Budi.",
+  ok:/\bmy name is\s+[a-z]+/i,hint:"Gunakan pola “My name is …”."},
+ {say:"How old are you?",id:"Berapa umurmu?",tip:"Contoh jawaban: I am thirteen years old.",model:"I am thirteen years old.",
+  ok:/\b(i am|i'm|im)\s+(\d{1,2}|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)\b/i,hint:"Gunakan pola “I am … years old”."},
+ {say:"What do you like to do after school?",id:"Apa yang kamu suka lakukan sepulang sekolah?",tip:"Contoh jawaban: I like playing games.",model:"I like playing games.",
+  ok:/\bi like\s+[a-z]+/i,hint:"Gunakan pola “I like …”."}
+];
+const $=id=>document.getElementById(id);
+const stage=$('stage'),status=$('status');
+let idx=0,score=0,tries=0,busy=false,mouthTimer=null,rec=null;
+
+function setStatus(t,c){status.textContent=t;status.className='status '+(c||'')}
+function talking(on){
+  stage.classList.toggle('talking',on);
+  clearInterval(mouthTimer);
+  if(on){setStatus('Miss Ana sedang bicara…','talk');
+    mouthTimer=setInterval(()=>{const r=3+Math.random()*9;$('mo').setAttribute('ry',r);$('mt').setAttribute('ry',Math.min(r/2.2,4))},110);}
+}
+function speak(text){
+  return new Promise(res=>{
+    talking(true);
+    const done=()=>{talking(false);res()};
+    if(!('speechSynthesis' in window)){setTimeout(done,Math.max(1500,text.length*75));return}
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text.replace(/’/g,"'"));
+    u.lang='en-US';u.rate=.85;u.pitch=1.15;
+    const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+    const v=vs.find(v=>/female|zira|samantha|aria|jenny|google us english/i.test(v.name))||vs[0];
+    if(v)u.voice=v;
+    u.onend=done;u.onerror=done;
+    speechSynthesis.speak(u);
+  });
+}
+function lock(b){busy=b;['mic','again'].forEach(i=>$(i).disabled=b)}
+function ready(){lock(false);silent=0;listen()}
+
+async function ask(){
+  const l=lessons[idx];tries=0;
+  $('tbox').hidden=false;$('ybox').hidden=true;
+  $('en').textContent=l.say;$('idn').textContent=l.id;$('tip').textContent=l.tip;
+  $('prog').textContent='Pertanyaan '+(idx+1)+' dari '+lessons.length;
+  $('said').textContent='';$('fb').textContent='';$('fb').className='fb';
+  lock(true);await speak(l.say);ready();
+}
+function norm(s){return s.replace(/[’‘]/g,"'").replace(/[.,!?]/g,' ').replace(/\s+/g,' ').trim()}
+async function handle(alts){
+  if(busy)return;
+  const l=lessons[idx];
+  const list=alts.map(norm).filter(Boolean);
+  if(!list.length)return;
+  const hit=list.find(a=>l.ok.test(a));
+  $('ybox').hidden=false;$('said').textContent=hit||list[0];
+  lock(true);
+  if(hit){
+    if(tries===0)score++;
+    $('fb').className='fb ok';$('fb').textContent='Bagus sekali! Jawabanmu benar. ✔';
+    await speak('Great job!');
+    nextQ();
+  }else if(tries<1){
+    tries++;
+    $('fb').className='fb try';$('fb').textContent='Hampir! '+l.hint+' Coba sekali lagi.';
+    await speak('Almost! Try again. For example: '+l.model);
+    ready();
+  }else{
+    $('fb').className='fb try';$('fb').textContent='Tidak apa-apa. Contoh jawaban: '+l.model;
+    await speak("That's okay. You can say: "+l.model);
+    nextQ();
+  }
+}
+function nextQ(){idx++;if(idx<lessons.length){ask()}else{finish()}}
+async function finish(){
+  $('controls').hidden=true;$('tbox').hidden=true;
+  $('prog').textContent='Selesai! Skormu: '+score+' dari '+lessons.length;
+  $('startRow').hidden=false;$('start').textContent='Belajar lagi';
+  lock(true);await speak('Well done! See you next time.');setStatus('Sampai jumpa!');
+}
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let silent=0;
+function stopAuto(msg){lock(false);stage.classList.remove('listening');setStatus('Tekan 🎤 untuk bicara');if(msg)$('note').textContent=msg}
+function listen(){
+  if(!SR){stopAuto('Browser ini belum mendukung pengenalan suara. Buka dengan Chrome di HP atau komputer.');return}
+  rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=3;
+  let got=false;
+  rec.onstart=()=>{lock(true);stage.classList.add('listening');setStatus('Mendengarkan… silakan bicara','mic')};
+  rec.onresult=e=>{
+    const r=e.results[e.results.length-1];
+    $('ybox').hidden=false;$('said').textContent=r[0].transcript;
+    if(r.isFinal){got=true;stage.classList.remove('listening');lock(false);handle([...r].map(x=>x.transcript))}
+  };
+  rec.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){got=true;stopAuto('Mikrofon belum diizinkan. Izinkan mikrofon di pengaturan browser, lalu tekan tombol 🎤.')}
+  };
+  rec.onend=async()=>{
+    stage.classList.remove('listening');
+    if(got)return;
+    silent++;
+    if(silent>=4){stopAuto('Suara tidak terdengar. Tekan tombol 🎤 untuk mencoba lagi.');return}
+    if(silent===2){lock(true);await speak("I can't hear you. Please say it again.")}
+    lock(false);listen();
+  };
+  try{rec.start()}catch(_){stopAuto()}
+}
+
+$('start').onclick=()=>{
+  idx=0;score=0;$('startRow').hidden=true;$('controls').hidden=false;
+  $('note').textContent='Demo prototipe: jawaban dicek dengan aturan sederhana, belum memakai AI sungguhan. Paling lancar di Chrome.';
+  speechSynthesis&&speechSynthesis.getVoices();
+  ask();
+};
+$('mic').onclick=()=>{if(busy)return;silent=0;listen()};
+$('again').onclick=async()=>{if(busy)return;lock(true);await speak(lessons[idx].say);ready()};
+</script>
+</body>
+</html>
