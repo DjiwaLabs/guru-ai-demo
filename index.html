@@ -101,6 +101,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <button class="main" data-t="0">👋 Perkenalan Diri</button>
 <button class="main" data-t="1">👨‍👩‍👧 Keluarga &amp; Teman</button>
 <button class="main" data-t="2">🎒 Sekolah &amp; Hobi</button>
+<button class="main" data-t="3">💬 Ngobrol santai</button>
 </div></div>
 
   <div id="controls" hidden>
@@ -178,6 +179,7 @@ async function ask(){
   lock(true);await speak(r?'Repeat after me. '+l.say:l.say);ready();
 }
 async function handle(alts){
+  if(chatMode)return chatTurn(alts);
   if(busy)return;
   const l=lessons[idx],r=l.t==='r',list=alts.map(norm).filter(Boolean);
   if(!list.length)return;
@@ -209,6 +211,74 @@ async function finish(){
   lock(true);react('happy');await speak(score>=lessons.length-1?'Wow, amazing! See you next time.':'Good effort! Let us practice again.');setStatus('Pilih topik lain ya!');
 }
 
+/* ===== Mode ngobrol: Miss Ana mengingat jawaban, menanggapi, dan mengoreksi ===== */
+const AI_ENDPOINT=''; // nanti isi dengan alamat server AI sungguhan
+let chatMode=false,cs=0,cTries=0,lastSay={en:'',id:''},notes=[],hist=[];
+const mem={name:'',age:'',mood:'',hobby:''};
+const cap=w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();
+const HINT=["Contoh: My name is Budi.","Contoh: I am fine. / I am tired.","Contoh: I am thirteen years old.","Contoh: I like playing games.","Contoh: I like it because it is fun."];
+const FIX=[[/\bmy name (?!is\b)/i,'my name is '],[/\bi fine\b/i,'I am fine'],[/\bi have (\d{1,2}) years? old\b/i,'I am $1 years old'],[/\bi am (\d{1,2}) year old\b/i,'I am $1 years old'],[/\bi very like\b/i,'I like it very much'],[/\bi am agree\b/i,'I agree'],[/\bi like (play|watch|read|eat)\b/i,'I like $1ing'],[/\b(he|she) have\b/i,'$1 has']];
+function correct(t){for(const [re,rp] of FIX){const o=t.replace(re,rp);if(o!==t)return o.charAt(0).toUpperCase()+o.slice(1)+(/[.!?]$/.test(o)?'':'.')}return ''}
+const isRepeat=t=>/\b(repeat|again|pardon)\b/i.test(t);
+const isDunno=t=>/\b(i do not know|i don't know|dont know|no idea|don't understand|do not understand)\b/i.test(t);
+const isBye=t=>/\b(bye|goodbye|see you)\b/i.test(t);
+const STOP=/^(i|am|is|a|an|fine|good|great|happy|ok|okay|tired|sad|sleepy|yes|no|hello|hi|hmm|um|uh|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)$/i;
+const NUMS=['ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen'];
+const P=[
+ t=>{const m=t.match(/\b(?:my name is|name is|call me|i am|i'm)\s+([a-z]+)/i);if(m&&!STOP.test(m[1]))return cap(m[1]);const w=t.split(' ');return w.length<=2&&/^[a-z]+$/i.test(w[0])&&!STOP.test(w[0])?cap(w[0]):''},
+ t=>/\b(fine|good|great|happy|okay|ok|excited|wonderful|well)\b/i.test(t)?'pos':/\b(tired|sad|sleepy|sick|bad|hungry|angry|bored)\b/i.test(t)?'neg':'',
+ t=>{const m=t.match(/\b(\d{1,2})\b/);if(m)return m[1];const n=NUMS.indexOf((t.match(/\b(ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen)\b/i)||[''])[0].toLowerCase());return n>=0?String(10+n):''},
+ t=>{const m=t.match(/\bi (?:like|love|enjoy)\s+(.+)/i);return m?m[1].split(' ').slice(0,4).join(' '):''},
+ t=>/\bbecause\b/i.test(t)?'y':''
+];
+function Q(n){const nm=mem.name||'my friend';return [
+ {en:"Hi! I am Miss Ana. What is your name?",id:"Hai! Aku Miss Ana. Siapa namamu?"},
+ {en:"Nice to meet you, "+nm+"! How are you today?",id:"Senang bertemu denganmu! Apa kabar hari ini?"},
+ {en:"How old are you, "+nm+"?",id:"Berapa umurmu?"},
+ {en:"What do you like to do after school?",id:"Apa yang kamu suka lakukan sepulang sekolah?"},
+ {en:"Why do you like "+(mem.hobby||'it')+"?",id:"Kenapa kamu menyukainya?"}][n]}
+async function say(en,idn,tip){lastSay={en,id:idn};$('tbox').hidden=false;$('en').textContent=en;$('idn').textContent=idn||'';$('tip').textContent=tip||'';await speak(en)}
+function chatStart(){
+  chatMode=true;cs=0;cTries=0;notes=[];hist=[];Object.assign(mem,{name:'',age:'',mood:'',hobby:''});
+  $('startRow').hidden=true;$('controls').hidden=false;$('ybox').hidden=true;
+  $('prog').textContent='💬 Ngobrol santai dengan Miss Ana';
+  window.speechSynthesis&&speechSynthesis.getVoices();
+  lock(true);const q=Q(0);say(q.en,q.id,HINT[0]+'  (Ucapkan “repeat” untuk mengulang.)').then(ready);
+}
+async function chatTurn(alts){
+  if(busy)return;
+  const t=norm(alts[0]||'');if(!t)return;
+  lock(true);$('ybox').hidden=false;$('said').textContent=t;$('fb').className='fb';$('fb').textContent='';
+  hist.push({role:'user',content:t});
+  if(isBye(t))return chatEnd('');
+  if(isRepeat(t)){await say(lastSay.en,lastSay.id,HINT[cs]||'');return ready()}
+  const fix=correct(t);
+  if(fix){notes.push(fix);$('fb').className='fb try';$('fb').textContent='Koreksi: '+fix;await speak('Good try! You can say: '+fix)}
+  if(AI_ENDPOINT){
+    try{const r=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist})});
+      const j=await r.json();hist.push({role:'assistant',content:j.reply});cs++;
+      if(cs>=6)return chatEnd('');
+      await say(j.reply,j.id||'','');return ready()}catch(e){}
+  }
+  const v=isDunno(t)?'':P[cs](fix?norm(fix):t);
+  if(!v&&cTries<1){cTries++;const q=Q(cs);await say("No problem. Let us try again. "+q.en,q.id,HINT[cs]);return ready()}
+  if(v){if(cs===0)mem.name=v;if(cs===1)mem.mood=v;if(cs===2)mem.age=v;if(cs===3)mem.hobby=v}
+  const R=[()=>'',()=>v==='pos'?'That is wonderful! ':v==='neg'?'Oh no. I hope you feel better soon! ':'I see. ',()=>v?v+'? That is a great age! ':'',()=>v?cap(v)+' sounds fun! ':'',()=>'That is a good reason, '+(mem.name||'my friend')+'! '][cs]();
+  cTries=0;cs++;react('happy');
+  if(cs>=5)return chatEnd(R);
+  const q=Q(cs);hist.push({role:'assistant',content:R+q.en});
+  await say(R+q.en,q.id,HINT[cs]);ready();
+}
+async function chatEnd(R){
+  chatMode=false;lock(true);$('controls').hidden=true;
+  const bits=[mem.name&&'your name is '+mem.name,mem.age&&'you are '+mem.age,mem.hobby&&'you like '+mem.hobby].filter(Boolean);
+  const en=R+(bits.length?'Today I learned that '+bits.join(', ')+'. ':'')+'Great talking with you! Goodbye!';
+  const tip=notes.length?'Catatan koreksi: '+notes.join('  |  '):'Tidak ada kesalahan tata bahasa yang terdeteksi. Hebat!';
+  $('prog').textContent='💬 Percakapan selesai';react('happy');
+  await say(en,'Percakapan selesai. Terima kasih sudah ngobrol!',tip);
+  $('startRow').hidden=false;setStatus('Pilih topik lain ya!');
+}
+
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let silent=0;
 function stopAuto(msg){lock(false);stage.classList.remove('listening');setStatus('Tekan 🎤 untuk bicara');if(msg)$('note').textContent=msg}
@@ -237,13 +307,13 @@ function listen(){
 }
 
 document.querySelectorAll('#menu button').forEach(b=>b.onclick=()=>{
-  lessons=topics[+b.dataset.t].items;idx=0;score=0;res=[];
+  if(b.dataset.t==='3'){chatStart();return}chatMode=false;lessons=topics[+b.dataset.t].items;idx=0;score=0;res=[];
   $('startRow').hidden=true;$('controls').hidden=false;
-  speechSynthesis&&speechSynthesis.getVoices();
+  window.speechSynthesis&&speechSynthesis.getVoices();
   ask();
 });
 $('mic').onclick=()=>{if(busy)return;silent=0;listen()};
-$('again').onclick=async()=>{if(busy)return;lock(true);await speak(lessons[idx].say);ready()};
+$('again').onclick=async()=>{if(busy)return;lock(true);await speak(chatMode?lastSay.en:lessons[idx].say);ready()};
 </script>
 </body>
 </html>
